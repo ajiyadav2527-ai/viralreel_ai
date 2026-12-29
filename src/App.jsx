@@ -664,5 +664,16 @@ function SelectField({ label, value, onChange, options, icon: Icon, cls }) {
 
 function PricingCard({ name, price, period = '', features, highlight, current, ui, onSelect }) {
   return (
-    <div className={`p-5 round
+    <div className={`p-5 rounded-2xl border flex flex-col justify-between ${highlight ? ui.pillActive : ui.panel}`}>
+      <div>
+        <h3 className="text-base font-black">{name}</h3>
+        <div className="my-3"><span className="text-3xl font-black">{price}</span><span className="text-xs opacity-70">{period}</span></div>
+        <ul className="space-y-1.5 mb-5">{features.map((f, i) => <li key={i} className="text-xs flex items-center gap-2"><Check className="w-3.5 h-3.5" />{f}</li>)}</ul>
+      </div>
+      <button onClick={onSelect} className={`w-full py-2.5 rounded-xl text-xs font-bold border ${highlight ? ui.input : ui.btnPrimary}`}>
+        {current ? 'Current Plan' : `Select ${name}`}
+      </button>
+    </div>
+  );
+}
  
