@@ -413,7 +413,256 @@ function ViralReelStudio() {
         </div>
       </header>
 
+      
       {mobileMenuOpen && (
         <div className={`md:hidden fixed inset-x-0 top-14 z-30 border-b p-3 space-y-1 ${ui.panel}`}>
           {navItems.map(item => {
+            const Icon = item.icon;
+            return (
+              <button key={item.id} onClick={() => { setActiveView(item.id); setMobileMenuOpen(false); }} className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold">
+                <span className="flex items-center gap-2"><Icon className="w-4 h-4" />{item.label}</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <main className="flex-1 p-4 md:p-7 overflow-y-auto">
+        <div className="max-w-5xl mx-auto space-y-5">
+          {activeView === 'studio' && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl font-black">AI Content Studio</h1>
+                  <p className={`text-xs ${ui.muted}`}>Monochrome pro workspace • Hooks, media, pipeline & teleprompter.</p>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${ui.input}`}>
+                  <ShieldCheck className="w-3.5 h-3.5" /> Proxy Ready
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+                {TOOLS.map(t => {
+                  const Icon = t.icon;
+                  return (
+                    <button key={t.id} onClick={() => { setSelectedTool(t.id); setErrorMsg(''); }} className={`p-3 rounded-xl border text-left ${selectedTool === t.id ? ui.pillActive : ui.panel}`}>
+                      <Icon className="w-4 h-4 mb-1.5" />
+                      <div className="text-[11px] font-bold leading-tight">{t.name}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className={`lg:col-span-5 rounded-2xl border p-5 space-y-3.5 h-fit ${ui.panel}`}>
+                  <div className="flex items-center justify-between text-xs font-bold uppercase">
+                    <span>Hook Templates</span><Flame className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {HOOK_TEMPLATES.map(h => (
+                      <button key={h.label} type="button" onClick={() => setTopic(h.text)} className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${ui.input}`}>
+                        {h.label}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea rows={3} value={topic} onChange={e => setTopic(e.target.value)} placeholder="Enter topic or idea..." className={`w-full rounded-xl border p-3 text-sm outline-none resize-none ${ui.input}`} />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <SelectField label="Platform" value={platform} onChange={setPlatform} options={PLATFORMS} cls={ui.input} />
+                    <SelectField label="Niche" value={niche} onChange={setNiche} options={NICHES} cls={ui.input} />
+                    <SelectField label="Language" value={language} onChange={setLanguage} options={LANGUAGES} icon={Globe} cls={ui.input} />
+                    <SelectField label="Tone" value={tone} onChange={setTone} options={TONES} icon={Sliders} cls={ui.input} />
+                  </div>
+                  <SelectField label="Duration" value={duration} onChange={setDuration} options={DURATIONS} icon={Clock} cls={ui.input} />
+                  {(selectedTool === 'photo_gen' || selectedTool === 'video_gen') && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <SelectField label="Aspect" value={mediaAspect} onChange={setMediaAspect} options={['9:16', '16:9']} icon={Maximize2} cls={ui.input} />
+                      <SelectField label="Style" value={mediaStyle} onChange={setMediaStyle} options={['Monochrome Studio', 'High-Contrast Noir', 'Editorial', '3D Render']} icon={Sparkle} cls={ui.input} />
+                    </div>
+                  )}
+                  <label className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${ui.input}`}>
+                    <span className="flex items-center gap-2"><Layers className="w-3.5 h-3.5" /> Brand Kit ({brandKit.brandName})</span>
+                    <input type="checkbox" checked={applyBrandKit} onChange={e => setApplyBrandKit(e.target.checked)} />
+                  </label>
+                  {errorMsg && <div className="p-2.5 rounded-xl border border-current text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{errorMsg}</div>}
+                  <div className="flex gap-2">
+                    <button onClick={() => generateContent(false)} disabled={isLoading} className={`flex-1 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 ${ui.btnPrimary}`}>
+                      {isLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate</>}
+                    </button>
+                    {isLoading && <button onClick={() => { abortRef.current?.abort(); setIsLoading(false); }} className={`px-3 rounded-xl border text-xs font-bold ${ui.input}`}>Cancel</button>}
+                  </div>
+                </div>
+
+                <div className={`lg:col-span-7 rounded-2xl border p-5 min-h-[420px] flex flex-col ${ui.panel}`}>
+                  {isLoading ? (
+                    <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs">
+                      <Loader2 className="w-7 h-7 animate-spin" />
+                      <span>{mediaStatus || 'Generating...'}</span>
+                    </div>
+                  ) : (selectedTool === 'photo_gen' || selectedTool === 'video_gen') ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {generatedMedia.filter(m => m.kind === (selectedTool === 'video_gen' ? 'video' : 'photo')).map(m => (
+                        <div key={m.id} className={`rounded-xl border overflow-hidden ${ui.input}`}>
+                          {m.kind === 'video' ? <video src={m.url} controls playsInline className="w-full max-h-64 object-cover" /> : <img src={m.url} alt={m.prompt} className="w-full max-h-64 object-cover" />}
+                          <div className="p-2.5 flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold truncate">{m.prompt}</span>
+                            <a href={m.url} download={`${m.id}.${m.kind === 'video' ? 'mp4' : 'png'}`} className="p-1.5 rounded border border-current"><Download className="w-3.5 h-3.5" /></a>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : currentOutput ? (
+                    <div className="space-y-3 flex-1 flex flex-col">
+                      <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-current/15">
+                        <div>
+                          <h3 className="text-lg font-black">{currentOutput.content.title}</h3>
+                          <p className={`text-xs ${ui.muted}`}>{currentOutput.content.summary}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button onClick={() => { setPrompterOpen(true); setPrompterPlaying(false); }} className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${ui.input}`}><Maximize2 className="w-3.5 h-3.5" /> Prompter</button>
+                          <button onClick={() => handleCopy(formatMarkdown(currentOutput), 'md')} className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${ui.input}`}>{copiedKey === 'md' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} MD</button>
+                          <button onClick={() => downloadFile(`viralreel-${currentOutput.id}.md`, formatMarkdown(currentOutput))} className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${ui.input}`}><FileDown className="w-3.5 h-3.5" /> Export</button>
+                          <button onClick={() => generateContent(true)} className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${ui.input}`}><RefreshCw className="w-3.5 h-3.5" /> Retry</button>
+                        </div>
+                      </div>
+                      <div className="space-y-2.5 flex-1 overflow-y-auto">
+                        {currentOutput.content.sections?.map((s, i) => (
+                          <div key={i} className={`p-3.5 rounded-xl border ${ui.input}`}>
+                            <div className="flex justify-between text-[11px] font-bold uppercase mb-1">
+                              <span>{s.label}</span>
+                              <button onClick={() => handleCopy(s.text, `s-${i}`)}>{copiedKey === `s-${i}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
+                            </div>
+                            <p className="text-sm whitespace-pre-wrap">{s.text}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pt-2 flex justify-between items-center text-xs">
+                        <span className={`flex items-center gap-1 ${ui.muted}`}><Bookmark className="w-3.5 h-3.5" /> Saved locally</span>
+                        <button onClick={() => { setCalendarItems(p => [{ id: `cal-${Date.now()}`, date: new Date().toISOString().split('T')[0], title: currentOutput.content?.title || currentOutput.topic, platform: currentOutput.platform, status: 'Scripted', type: currentOutput.toolName }, ...p]); showToast('Moved to Pipeline'); }} className={`px-3 py-1.5 rounded-lg font-bold ${ui.btnPrimary}`}>+ Pipeline</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`flex-1 flex flex-col items-center justify-center text-sm ${ui.muted}`}>
+                      <Bookmark className="w-6 h-6 mb-2" /> Output appears here.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeView === 'calendar' && (
+            <div className="space-y-3">
+              <form onSubmit={e => { e.preventDefault(); if (!newCalTitle.trim()) return; setCalendarItems(p => [{ id: Date.now().toString(), date: newCalDate, title: newCalTitle.trim(), platform: newCalPlatform, status: newCalStatus, type: 'Post' }, ...p]); setNewCalTitle(''); }} className={`rounded-2xl border p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5 ${ui.panel}`}>
+                <input value={newCalTitle} onChange={e => setNewCalTitle(e.target.value)} placeholder="Post title..." className={`md:col-span-5 rounded-xl border px-3 py-2 text-sm ${ui.input}`} />
+                <input type="date" value={newCalDate} onChange={e => setNewCalDate(e.target.value)} className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${ui.input}`} />
+                <select value={newCalPlatform} onChange={e => setNewCalPlatform(e.target.value)} className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${ui.input}`}>{PLATFORMS.map(p => <option key={p}>{p}</option>)}</select>
+                <select value={newCalStatus} onChange={e => setNewCalStatus(e.target.value)} className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${ui.input}`}>{PIPELINE_STATUSES.map(s => <option key={s}>{s}</option>)}</select>
+                <button className={`md:col-span-1 py-2 rounded-xl font-bold flex items-center justify-center ${ui.btnPrimary}`}><Plus className="w-4 h-4" /></button>
+              </form>
+              {calendarItems.map(item => (
+                <div key={item.id} className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${ui.panel}`}>
+                  <div><div className="font-bold text-sm">{item.title}</div><div className={`text-xs ${ui.muted}`}>{item.date} • {item.platform}</div></div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => cycleStatus(item.id)} className={`px-3 py-1 rounded-full border text-xs font-bold flex items-center gap-1 ${ui.input}`}><CheckCircle2 className="w-3 h-3" />{item.status}</button>
+                    <button onClick={() => setCalendarItems(p => p.filter(c => c.id !== item.id))} className="p-1.5"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeView === 'history' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-4 h-4 absolute left-3 top-2.5 opacity-60" />
+                  <input value={historySearch} onChange={e => setHistorySearch(e.target.value)} placeholder="Search history..." className={`w-full pl-9 pr-3 py-2 rounded-xl border text-sm ${ui.input}`} />
+                </div>
+                <select value={historyToolFilter} onChange={e => setHistoryToolFilter(e.target.value)} className={`rounded-xl border px-3 py-2 text-sm ${ui.input}`}>
+                  <option value="all">All Tools</option>
+                  {TOOLS.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+                <button onClick={() => downloadFile('viralreel-history.json', JSON.stringify(history, null, 2), 'application/json')} className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1 ${ui.input}`}><FileDown className="w-4 h-4" /> JSON</button>
+              </div>
+              {filteredHistory.map(item => (
+                <div key={item.id} className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${ui.panel}`}>
+                  <div><div className="font-bold text-sm">{item.content?.title || item.topic}</div><div className={`text-xs ${ui.muted}`}>{item.toolName} • {item.platform}</div></div>
+                  <div className="flex gap-2">
+                    <button onClick={() => { setCurrentOutput(item); setActiveView('studio'); }} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${ui.btnPrimary}`}>Open</button>
+                    <button onClick={() => setHistory(p => p.filter(h => h.id !== item.id))} className={`p-2 rounded-xl border ${ui.input}`}><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeView === 'pricing' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <PricingCard name="Free" price="$0" features={['15 runs/mo', 'All tools', 'Pipeline']} current={profile.plan === 'Free'} ui={ui} onSelect={() => showToast('Current: Free')} />
+              <PricingCard name="Pro" price="$19" period="/mo" highlight features={['Unlimited text', 'Brand Kit', 'Export']} ui={ui} onSelect={() => showToast('Connect billing')} />
+              <PricingCard name="Agency" price="$49" period="/mo" features={['Team seats', 'Client kits', 'Priority']} ui={ui} onSelect={() => showToast('Connect billing')} />
+            </div>
+          )}
+
+          {activeView === 'profile' && (
+            <div className={`max-w-xl p-5 rounded-2xl border space-y-3 ${ui.panel}`}>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-bold"><Smartphone className="w-4 h-4" /> Brand Kit</span>
+                <button onClick={() => setProfile(p => ({ ...p, usageCount: 0 }))} className="text-xs font-bold flex items-center gap-1"><RotateCcw className="w-3.5 h-3.5" /> Reset</button>
+              </div>
+              <input value={brandKit.brandName} onChange={e => setBrandKit({ ...brandKit, brandName: e.target.value })} placeholder="Brand name" className={`w-full rounded-xl border px-3.5 py-2 text-sm ${ui.input}`} />
+              <input value={brandKit.audience} onChange={e => setBrandKit({ ...brandKit, audience: e.target.value })} placeholder="Audience" className={`w-full rounded-xl border px-3.5 py-2 text-sm ${ui.input}`} />
+              <input value={brandKit.defaultCta} onChange={e => setBrandKit({ ...brandKit, defaultCta: e.target.value })} placeholder="Default CTA" className={`w-full rounded-xl border px-3.5 py-2 text-sm ${ui.input}`} />
+              <input value={brandKit.bannedWords} onChange={e => setBrandKit({ ...brandKit, bannedWords: e.target.value })} placeholder="Banned words" className={`w-full rounded-xl border px-3.5 py-2 text-sm ${ui.input}`} />
+              <button onClick={() => showToast('Brand Kit saved')} className={`px-4 py-2 rounded-xl text-xs font-bold ${ui.btnPrimary}`}>Save</button>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {prompterOpen && currentOutput && (
+        <div className="fixed inset-0 z-50 bg-black text-white flex flex-col">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
+            <button onClick={() => setPrompterPlaying(p => !p)} className="px-3 py-1.5 rounded-lg bg-white text-black text-xs font-bold flex items-center gap-1">
+              {prompterPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />} {prompterPlaying ? 'Pause' : 'Play'}
+            </button>
+            <div className="flex items-center gap-3">
+              <input type="range" min="1" max="8" value={prompterSpeed} onChange={e => setPrompterSpeed(Number(e.target.value))} className="w-16 accent-white" />
+              <input type="range" min="20" max="56" value={prompterFontSize} onChange={e => setPrompterFontSize(Number(e.target.value))} className="w-16 accent-white" />
+              <button onClick={() => setPrompterMirror(m => !m)} className="p-1.5 rounded border border-white/20"><FlipHorizontal className="w-4 h-4" /></button>
+              <button onClick={() => { setPrompterOpen(false); setPrompterPlaying(false); }} className="p-1.5 rounded border border-white/20"><X className="w-4 h-4" /></button>
+            </div>
+          </div>
+          <div ref={prompterScrollRef} className="flex-1 overflow-y-auto px-6 py-16 text-center" style={{ transform: prompterMirror ? 'scaleX(-1)' : 'none' }}>
+            <div className="max-w-3xl mx-auto font-bold space-y-8 pb-[70vh]" style={{ fontSize: `${prompterFontSize}px` }}>
+              {currentOutput.content.sections?.map((s, i) => <div key={i}><div className="text-xs uppercase opacity-60 mb-1">{s.label}</div><p>{s.text}</p></div>)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${ui.pillActive}`}>
+          <Info className="w-4 h-4" />{toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, options, icon: Icon, cls }) {
+  return (
+    <div>
+      <label className="text-[10px] font-bold uppercase mb-1 flex items-center gap-1 opacity-75">{Icon && <Icon className="w-3 h-3" />}{label}</label>
+      <select value={value} onChange={e => onChange(e.target.value)} className={`w-full rounded-xl border px-2.5 py-2 text-xs outline-none ${cls}`}>
+        {options.map(o => <option key={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function PricingCard({ name, price, period = '', features, highlight, current, ui, onSelect }) {
+  return (
+    <div className={`p-5 round
  
